@@ -12,6 +12,7 @@ import errno
 import json
 import re
 import socket
+import socketserver
 import sys
 import threading
 import time
@@ -686,6 +687,12 @@ class Server(ThreadingHTTPServer):
         super().__init__(address, Handler)
         self.app = app
         app.announce(address[0], self.server_address[1])
+
+    def server_bind(self):
+        """HTTPServer also looks up this computer's full name here. Nothing uses it, and on a Mac the
+        lookup can hold up the start for half a minute."""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def get_request(self):
         try:

@@ -46,7 +46,8 @@ class RoomCase(unittest.TestCase):
     config = {}
 
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="peerchat-test-"))
+        # resolve(): on a Mac the temporary folder is reached through a link.
+        self.tmp = Path(tempfile.mkdtemp(prefix="peerchat-test-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.clock = FakeClock()
         util.clock = self.clock

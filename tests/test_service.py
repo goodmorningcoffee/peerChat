@@ -17,7 +17,7 @@ NOTE_CALLS = '#!/bin/sh\necho "$(basename "$0") $*" >> "$HOME/calls.log"\nexit $
 @unittest.skipIf(os.name == "nt", "services are for Linux and macOS")
 class ServiceFiles(unittest.TestCase):
     def setUp(self):
-        self.home = Path(tempfile.mkdtemp(prefix="peerchat-service-"))
+        self.home = Path(tempfile.mkdtemp(prefix="peerchat-service-")).resolve()
         self.addCleanup(shutil.rmtree, self.home, True)
         bin_dir = self.home / "bin"
         bin_dir.mkdir()

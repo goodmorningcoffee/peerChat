@@ -1,10 +1,18 @@
 """Messages: who a line wakes, waiting, the inbox, threads, search, presence, and what survives a restart."""
 import threading
 import time
+from unittest import mock
 
 from peerchat import room
 
 from .helpers import RoomCase
+
+
+class Starting(RoomCase):
+    def test_the_start_does_not_wait_for_a_name_lookup(self):
+        with mock.patch("socket.getfqdn", side_effect=AssertionError("looked up a name")):
+            self.restart()
+        self.say(self.join("kitchen"), "hello")
 
 
 class Addressing(RoomCase):

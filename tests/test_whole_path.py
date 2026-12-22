@@ -108,7 +108,7 @@ class WholePath(unittest.TestCase):
                      Path.home() / ".config" / "systemd" / "user" / "peerchat.service",
                      Path.home() / ".config" / "systemd" / "user" / "peerchat-watch.service"]
         self.before = [snapshot(p) for p in self.real]
-        self.tmp = Path(tempfile.mkdtemp(prefix="peerchat-path-"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="peerchat-path-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         # A fresh copy of the repository, as `git clone` would give: no caches, no git folder.
         self.clone = self.tmp / "clone with space" / "peerChat"
