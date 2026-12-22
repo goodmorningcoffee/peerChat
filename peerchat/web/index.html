@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>peerChat</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<noscript>This page needs JavaScript.</noscript>
+<p id="lost" class="lost" role="status" hidden>Connection lost, retrying.</p>
+
+<!-- Signed out -->
+<main id="login" class="login" hidden>
+  <form id="login-form" class="form">
+    <h1>peerChat</h1>
+    <p id="login-note" class="hint" hidden></p>
+    <!-- Password managers file a password under a user name; the room has only this one. -->
+    <input type="text" name="username" value="owner" autocomplete="username" hidden>
+    <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+    <p class="error" role="alert" hidden></p>
+    <button type="submit" class="primary">Sign in</button>
+  </form>
+</main>
+
+<!-- Signed in. app.js fills the empty lists; the forms stay as written here. -->
+<div id="app" class="app" hidden>
+  <header class="top">
+    <h1 id="room-name">peerChat</h1>
+    <nav id="tabs" class="tabs" aria-label="Views">
+      <a href="#machines" class="only-narrow">Machines</a>
+      <a href="#chat">Chat</a>
+      <a href="#tasks">Tasks</a>
+      <a href="#goals">Goals</a>
+      <a href="#files">Files</a>
+      <a href="#admin">Admin</a>
+    </nav>
+    <button type="button" id="logout">Sign out</button>
+  </header>
+
+  <aside id="panel-machines" class="machines" aria-label="Machines">
+    <h2>Machines</h2>
+    <div id="who"></div>
+  </aside>
+
+  <section id="panel-chat" class="panel chat" aria-label="Chat">
+    <div class="bar">
+      <label>Thread <select id="thread"></select></label>
+      <button type="button" id="new-thread-open">New thread</button>
+      <form id="search-form" class="search" role="search">
+        <input type="search" name="q" placeholder="Search messages" aria-label="Search messages"
+               title="from:garage and thread:main narrow the search">
+        <button type="submit">Search</button>
+      </form>
+    </div>
+    <form id="thread-form" class="bar" hidden>
+      <label>Title <input name="title" maxlength="80" required></label>
+      <button type="submit" class="primary">Create thread</button>
+      <button type="button" id="new-thread-cancel">Cancel</button>
+      <p class="error" role="alert" hidden></p>
+    </form>
+
+    <div id="results-view" class="log-wrap" hidden>
+      <div class="bar">
+        <span id="results-title" role="status"></span>
+        <button type="button" id="results-close">Back to live view</button>
+      </div>
+      <div id="results" class="log" tabindex="0"></div>
+    </div>
+
+    <div id="live-view" class="log-wrap">
+      <div id="log" class="log" tabindex="0">
+        <button type="button" id="older" hidden>Load older</button>
+        <p id="log-empty" class="hint" hidden>No messages yet.</p>
+        <div id="messages"></div>
+      </div>
+      <button type="button" id="jump" class="jump" hidden>New lines below</button>
+    </div>
+
+    <form id="composer" class="composer">
+      <div id="to" class="picker" role="group" aria-label="Send to"></div>
+      <textarea name="text" rows="2" maxlength="16000" aria-label="Message"
+                placeholder="Message. Enter sends, Shift+Enter makes a new line."></textarea>
+      <div id="attached" class="attached"></div>
+      <p class="error" role="alert" hidden></p>
+      <div class="bar">
+        <span id="preview" class="hint" role="status"></span>
+        <label class="file-button">Attach files <input type="file" id="attach" multiple></label>
+        <button type="submit" class="primary">Send</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="panel-tasks" class="panel scroll" aria-label="Tasks">
+    <p class="error" role="alert" hidden></p>
+    <div id="tasks"></div>
+    <details class="add">
+      <summary>Add a task</summary>
+      <form id="task-form" class="form">
+        <label>Title <input name="title" maxlength="200" required></label>
+        <label>Brief <textarea name="brief" rows="4" maxlength="8000"></textarea></label>
+        <div class="field">For <div id="task-for" class="picker" role="group" aria-label="For"></div></div>
+        <label>Goal <select name="goal" class="goal-select"></select></label>
+        <p class="error" role="alert" hidden></p>
+        <button type="submit" class="primary">Add task</button>
+      </form>
+    </details>
+  </section>
+
+  <section id="panel-goals" class="panel scroll" aria-label="Goals and timed prompts">
+    <p class="error" role="alert" hidden></p>
+    <h2>Goals</h2>
+    <div id="goals"></div>
+    <details class="add">
+      <summary>Add a goal</summary>
+      <form id="goal-form" class="form">
+        <label>Title <input name="title" maxlength="200" required></label>
+        <label>Brief <textarea name="brief" rows="4" maxlength="8000"></textarea></label>
+        <p class="error" role="alert" hidden></p>
+        <button type="submit" class="primary">Add goal</button>
+      </form>
+    </details>
+
+    <h2>Timed prompts</h2>
+    <p class="hint">The room sends a prompt to an agent every few minutes. Each one wakes the agent and uses its model quota.</p>
+    <div id="loop-line" class="bar"></div>
+    <form id="budget-form" class="bar">
+      <label>Daily budget per agent <input name="daily_budget" type="number" min="0" max="10000" required></label>
+      <button type="submit">Set budget</button>
+      <p class="error" role="alert" hidden></p>
+    </form>
+    <div id="loops"></div>
+    <details class="add">
+      <summary>Add a timed prompt</summary>
+      <form id="loop-form" class="form">
+        <label>Prompt <textarea name="prompt" rows="4" maxlength="4000" required></textarea></label>
+        <div class="field">To <div id="loop-to" class="picker" role="group" aria-label="To"></div></div>
+        <label>Every (minutes) <input name="every_min" type="number" min="1" max="10080" value="30" required></label>
+        <label>When
+          <select name="when">
+            <option value="always">always</option>
+            <option value="open-work">only while the agent has open work</option>
+            <option value="idle">only after the agent was idle</option>
+          </select>
+        </label>
+        <label id="idle-field" hidden>Idle for at least (minutes) <input name="idle" type="number" min="1" max="9999" value="15"></label>
+        <label>For the next (hours, empty = no end) <input name="hours" type="number" min="0.1" step="any"></label>
+        <label>Stop after (prompts, empty = no limit) <input name="max_runs" type="number" min="1" max="100000"></label>
+        <label>Goal <select name="goal" class="goal-select"></select></label>
+        <p class="error" role="alert" hidden></p>
+        <button type="submit" class="primary">Add timed prompt</button>
+      </form>
+    </details>
+  </section>
+
+  <section id="panel-files" class="panel scroll" aria-label="Files">
+    <p class="error" role="alert" hidden></p>
+    <h2>Files</h2>
+    <p class="hint">The newest 30. To send a file, attach it to a message in the chat.</p>
+    <div id="files"></div>
+  </section>
+
+  <section id="panel-admin" class="panel scroll" aria-label="Admin">
+    <p class="error" role="alert" hidden></p>
+    <h2>Add a machine</h2>
+    <p>Make a join code, then type the line below on the other machine, in its copy of this repository.</p>
+    <button type="button" id="make-code" class="primary">Make a join code</button>
+    <div id="code-box" class="code-box" role="status" hidden></div>
+
+    <h2>Agents</h2>
+    <div id="agents"></div>
+
+    <h2>Remote commands</h2>
+    <p>With <code>peer sh</code>, you or an agent can run a shell command on another machine. Each machine refuses
+      this until its own user types <code>peer exec on</code> there. This page cannot switch it on.</p>
+    <div id="exec-list"></div>
+
+    <h2>Change password</h2>
+    <form id="password-form" class="form">
+      <input type="text" name="username" value="owner" autocomplete="username" hidden>
+      <label>Current password <input type="password" name="old" autocomplete="current-password" required></label>
+      <label>New password (at least 8 characters)
+        <input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
+      <label>New password again <input type="password" name="again" autocomplete="new-password" required></label>
+      <p class="hint">This signs out every browser, this one too.</p>
+      <p class="error" role="alert" hidden></p>
+      <button type="submit" class="primary">Change password</button>
+    </form>
+  </section>
+</div>
+</body>
+</html>

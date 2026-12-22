@@ -1,0 +1,233 @@
+/* One page, two layouts: on a wide screen the machines column stays beside the current tab;
+   on a narrow one it is a tab of its own. Colours are variables, so dark mode only swaps them. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f8;
+  --card: #ffffff;
+  --text: #1c2226;
+  --soft: #5b666d;
+  --line: #d5dbdf;
+  --accent: #1f6283;
+  --on-accent: #ffffff;
+  --mine: #e6f0f5;
+  --tick: #fbf2dc;
+  --bad: #b3261e;
+  --listening: #1d8a4a;
+  --active: #2b7bbd;
+  --reachable: #b98000;
+  --away: #8b959b;
+  --revoked: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181b;
+    --card: #1d2327;
+    --text: #e2e7ea;
+    --soft: #9aa6ad;
+    --line: #343d43;
+    --accent: #7dbbd9;
+    --on-accent: #10222c;
+    --mine: #1c323d;
+    --tick: #342c18;
+    --bad: #ff8f86;
+    --listening: #4cc27d;
+    --active: #64aee6;
+    --reachable: #e0ab3a;
+    --away: #7c878e;
+    --revoked: #ff8f86;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;   /* on phones: without the browser's own bars, where it is known */
+}
+
+h1 { font-size: 16px; margin: 0; }
+h2 { font-size: 14px; margin: 20px 0 6px; }
+h2:first-child, .error + h2 { margin-top: 0; }
+p { margin: 0 0 8px; }
+code { font: 13px/1.4 ui-monospace, monospace; }
+a { color: var(--accent); }
+
+/* ---- controls ---- */
+
+button, input, select, textarea, .file-button {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 9px;
+}
+button, .file-button { cursor: pointer; }
+button:hover, .file-button:hover { border-color: var(--accent); }
+button:disabled { opacity: .55; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+input, select, textarea { min-width: 0; max-width: 100%; }
+textarea { width: 100%; resize: vertical; }
+:focus-visible, .file-button:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.hint { color: var(--soft); }
+.error { color: var(--bad); margin: 4px 0; overflow-wrap: anywhere; }
+.lost { background: var(--tick); border-bottom: 1px solid var(--line); margin: 0; padding: 4px 12px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.form { display: grid; gap: 10px; max-width: 560px; }
+.form label, .form .field { display: grid; gap: 3px; }
+.form button[type=submit] { justify-self: start; }
+
+.picker { display: flex; flex-wrap: wrap; gap: 4px; }
+.picker button { border-radius: 12px; padding: 2px 10px; }
+.picker button[aria-pressed=true] {
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+}
+
+/* The real file input stays in the page, so the keyboard reaches it, but is not shown. */
+.file-button { position: relative; }
+.file-button input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+
+/* ---- layout ---- */
+
+.login { margin: auto; width: 300px; max-width: 90vw; }
+
+.app {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: "top top" auto "side main" minmax(0, 1fr) / 270px minmax(0, 1fr);
+}
+.top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 12px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+.top h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabs { display: flex; gap: 2px; flex: 1; overflow-x: auto; }
+.tabs a { padding: 4px 10px; border-radius: 5px; text-decoration: none; color: inherit; }
+.tabs a[aria-current] { background: var(--mine); color: var(--accent); font-weight: 600; }
+.only-narrow { display: none; }
+
+.machines { grid-area: side; overflow-y: auto; padding: 10px; border-right: 1px solid var(--line); }
+.panel { grid-area: main; min-height: 0; display: none; }
+.panel.current { display: block; }
+.scroll { overflow-y: auto; padding: 12px 16px 40px; }
+.chat.current { display: flex; flex-direction: column; }
+.chat > .bar { padding: 6px 12px; border-bottom: 1px solid var(--line); }
+.search { display: flex; gap: 4px; margin-left: auto; }
+
+/* ---- machines ---- */
+
+.machine {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+.machine.picked { border-color: var(--accent); }
+.machine.revoked { opacity: .6; }
+.machine .head { display: flex; align-items: center; gap: 6px; }
+.machine .state { color: var(--soft); }
+.machine .facts { font-size: 12px; color: var(--soft); display: block; }
+.machine .line { display: block; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--away); }
+.dot.listening { background: var(--listening); }
+.dot.active { background: var(--active); }
+.dot.reachable { background: var(--reachable); }
+.dot.revoked { background: var(--revoked); }
+.count {
+  margin-left: auto; padding: 0 7px; border-radius: 9px; font-size: 12px; white-space: nowrap;
+  background: var(--accent); color: var(--on-accent);
+}
+
+/* ---- messages ---- */
+
+.log-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.log-wrap > .bar { padding: 6px 12px; }
+/* app.js keeps the reading position itself; the browser's own anchoring would move it twice. */
+.log { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; padding: 8px 12px; }
+.jump { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); border-color: var(--accent); }
+
+.msg {
+  margin: 6px 0;
+  padding: 5px 9px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.msg .meta { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 12px; color: var(--soft); }
+.msg .from { font-weight: 600; color: var(--text); }
+.msg .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.mine { background: var(--mine); }
+.msg.for-owner { border-left: 3px solid var(--accent); }
+.msg.tick { background: var(--tick); border-style: dashed; }
+.msg.note { background: none; border-color: transparent; padding-block: 0; color: var(--soft); font-size: 13px; }
+.msg.note .from { color: inherit; font-weight: normal; }
+.held { color: var(--bad); }
+.msg-files { display: flex; flex-wrap: wrap; gap: 2px 14px; overflow-wrap: anywhere; }
+
+.composer { padding: 8px 12px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.composer .picker { max-height: 90px; overflow-y: auto; }
+#preview { flex: 1 1 200px; }
+.attached { display: flex; flex-wrap: wrap; gap: 4px 12px; overflow-wrap: anywhere; }
+.attached:empty { display: none; }
+
+/* ---- cards: tasks, goals, timed prompts, files, agents ---- */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 10px;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.card .title { font-weight: 600; }
+.card .id { color: var(--soft); margin-right: 6px; }
+.card .about { color: var(--soft); font-size: 13px; }
+.card .long { white-space: pre-wrap; }
+.card .bar { margin-top: 5px; }
+.card .bar button { padding: 1px 8px; font-size: 13px; }
+.warn { color: var(--bad); }
+.add { margin: 14px 0; }
+.add summary { cursor: pointer; color: var(--accent); margin-bottom: 8px; }
+.code-box { margin: 10px 0; }
+.code-box .line {
+  display: block; margin: 6px 0; padding: 8px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 5px; overflow-wrap: anywhere; user-select: all;
+}
+
+/* ---- narrow screens ---- */
+
+@media (max-width: 760px) {
+  .app { grid-template: "top" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
+  .top { flex-wrap: wrap; gap: 4px 10px; padding: 6px 8px; }
+  .top h1 { flex: 1; }
+  .tabs { order: 3; flex: 1 0 100%; }
+  .tabs a { padding: 6px 8px; }
+  .only-narrow { display: block; }
+  .machines { grid-area: main; border-right: 0; display: none; }
+  .machines.current { display: block; }
+  .scroll { padding: 10px 10px 40px; }
+  .search { margin-left: 0; flex: 1 1 100%; }
+  .search input { flex: 1; }
+  .log, .composer, .chat > .bar { padding-left: 8px; padding-right: 8px; }
+  /* Below 16px, phones zoom the page when a field gets the focus. */
+  input, select, textarea { font-size: 16px; }
+}

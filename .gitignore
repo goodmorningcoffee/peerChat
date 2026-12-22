@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.part
+*.tmp
+.DS_Store
+# A room's data and a machine's config hold tokens and messages. They live outside the
+# repository (~/.peerchat); these lines are for the case that someone points them here.
+/data/
+/server/
+config.json
+admin.token
+*.token
+watch.log*
+watch.cursor
+node_modules/
+.ruff_cache/
